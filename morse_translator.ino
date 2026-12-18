@@ -15,11 +15,6 @@
                   long time (dash); the buzzer sounds along with it.
 
   Serial Monitor settings: 9600 baud, line ending "Newline" (or "Both NL & CR").
-
-  CHANGE IN THIS VERSION:
-    SYMBOL_GAP_MS is a new setting. It controls only the pause between one
-    dot/dash and the next inside a letter. Dot and dash lengths still come
-    from UNIT_MS.
 */
 
 #include <Servo.h>
@@ -42,13 +37,8 @@ const unsigned long WORD_GAP_MS   = 2000;   // pause >= this ends a word
 // ---------------- Output (servo + buzzer) timing ----------------
 // Standard Morse ratios: dot = 1 unit, dash = 3 units,
 // gap between symbols = 1 unit, between letters = 3, between words = 7.
-const unsigned long UNIT_MS = 250;          // dot length; dash = 3 x this (bigger = longer marks)
-
-// Pause between one dot/dash and the next inside a letter.
-// Smaller = symbols come closer together. It does NOT change dot/dash length.
-// Standard Morse uses 1 unit (= UNIT_MS). If marks start to blur together,
-// raise it by about 20 ms at a time, because the servo needs time to move.
-const unsigned long SYMBOL_GAP_MS = 120;
+// Lower UNIT_MS = shorter dots, dashes and gaps, all together.
+const unsigned long UNIT_MS = 200;          // was 250; reduce in small steps (25-50 ms)
 
 const int BUZZER_FREQ = 800;                // Hz
 
@@ -126,15 +116,10 @@ void transmitText(String text) {
     Serial.println(code);
 
     for (byte k = 0; code[k] != '\0'; k++) {
-      markSymbol(code[k] == '.' ? UNIT_MS : UNIT_MS * 3);  // dot or dash length
-      delay(SYMBOL_GAP_MS);                                // short gap before the next symbol
+      markSymbol(code[k] == '.' ? UNIT_MS : UNIT_MS * 3);
+      delay(UNIT_MS);               // gap between symbols
     }
-
-    // The symbol gap above already counted once, so top up to 3 units between letters.
-    // (If SYMBOL_GAP_MS is longer than 3 units this would go negative, so guard it.)
-    if (UNIT_MS * 3 > SYMBOL_GAP_MS) {
-      delay(UNIT_MS * 3 - SYMBOL_GAP_MS);
-    }
+    delay(UNIT_MS * 2);             // 1 + 2 = 3 units between letters
   }
 
   Serial.println("Done writing.\n");
