@@ -4,6 +4,8 @@
   Wiring:
     Push button  -> D2 and GND (uses internal pull-up, no resistor needed)
     Buzzer (+)   -> D8, Buzzer (-) -> GND
+    LED          -> built-in LED on D13 (no wiring needed)
+                    (for an external LED: D13 -> 220 ohm resistor -> LED (+), LED (-) -> GND)
     Servo signal -> D9, Servo red -> 5V, Servo brown/black -> GND
 
   Input (button): short press = dot, long press = dash
@@ -23,6 +25,7 @@
 const byte BUTTON_PIN = 2;
 const byte BUZZER_PIN = 8;
 const byte SERVO_PIN  = 9;
+const byte LED_PIN    = LED_BUILTIN;   // D13; lights together with the buzzer, in both directions
 
 // ---------------- Servo angles (adjust to your arm) ----------------
 const int PEN_UP_ANGLE   = 90;   // pen lifted off the paper
@@ -87,9 +90,11 @@ char decodeMorse(const char* code) {
 void markSymbol(unsigned long duration) {
   penServo.write(PEN_DOWN_ANGLE);   // pen touches the paper
   tone(BUZZER_PIN, BUZZER_FREQ);
+  digitalWrite(LED_PIN, HIGH);      // LED on with the buzzer
   delay(duration);                  // how long the mark lasts
   penServo.write(PEN_UP_ANGLE);     // pen lifts again
   noTone(BUZZER_PIN);
+  digitalWrite(LED_PIN, LOW);       // LED off with the buzzer
 }
 
 // Writes a whole line of text in Morse with the servo.
@@ -146,6 +151,7 @@ void handleButton() {
     pressStart = now;
     waitingForWordGap = false;
     tone(BUZZER_PIN, BUZZER_FREQ);
+    digitalWrite(LED_PIN, HIGH);    // LED on while the button is held
   }
   // Released
   else if (!down && buttonDown && now - lastChangeTime > DEBOUNCE_MS) {
@@ -153,6 +159,7 @@ void handleButton() {
     lastChangeTime = now;
     releaseTime = now;
     noTone(BUZZER_PIN);
+    digitalWrite(LED_PIN, LOW);     // LED off when the button is released
 
     char sym = (now - pressStart >= DASH_MIN_MS) ? '-' : '.';
     symbolBuf[symbolCount++] = sym;
@@ -177,6 +184,8 @@ void handleButton() {
 void setup() {
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
   penServo.attach(SERVO_PIN);
   penServo.write(PEN_UP_ANGLE);
 
@@ -194,6 +203,7 @@ void loop() {
     line.trim();
     if (line.length() > 0) {
       noTone(BUZZER_PIN);
+      digitalWrite(LED_PIN, LOW);   // make sure both are off before writing
       transmitText(line);
     }
   }
